@@ -12,3 +12,7 @@ appropriate header in [RELEASE_NOTES.md](./RELEASE_NOTES.md).
   8 (such as 32-bit Android x86 and Apple ARM64) (#10922)
 - engine: on Vulkan, a View rendered into the swap chain after others now clears its viewport
   instead of loading it when `ClearOptions::clear` is set and no earlier View overlaps it
+
+- vulkan: on the proprietary PowerVR driver before DDK 25.2, queries of one fence are serialized,
+  so two threads polling it no longer make the driver close its sync fd twice (an fdsan abort on
+  Android)
