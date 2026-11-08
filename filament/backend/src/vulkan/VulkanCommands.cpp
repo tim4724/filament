@@ -238,7 +238,8 @@ CommandBufferPool::CommandBufferPool(VulkanContext const& context, VkDevice devi
         uint8_t queueFamilyIndex, VulkanSemaphoreManager* semaphoreManager, bool isProtected)
     : mDevice(device),
       mRecording(INVALID),
-      mFencePool(context, device, CAPACITY) {
+      mFencePool(context, device, CAPACITY),
+      mSerializeFenceQueries(context.isFenceQuerySerializationNeeded()) {
     VkCommandPoolCreateInfo createInfo = {
         .sType = VK_STRUCTURE_TYPE_COMMAND_POOL_CREATE_INFO,
         .flags = VK_COMMAND_POOL_CREATE_RESET_COMMAND_BUFFER_BIT |
@@ -339,7 +340,15 @@ void CommandBufferPool::wait() {
         fences[count++] = mBuffers[index]->getVkFence();
     });
     if (count) {
-        vkWaitForFences(mDevice, count, fences, VK_TRUE, UINT64_MAX);
+        if (mSerializeFenceQueries) {
+            // Fence by fence, each through its own query lock.
+            mSubmitted.forEachSetBit([this] (size_t index) {
+                mBuffers[index]->getFenceStatus()->waitForFence(mDevice, UINT64_MAX,
+                        std::chrono::steady_clock::time_point::max());
+            });
+        } else {
+            vkWaitForFences(mDevice, count, fences, VK_TRUE, UINT64_MAX);
+        }
     }
     update();
 }
