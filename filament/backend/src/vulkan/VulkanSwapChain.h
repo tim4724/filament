@@ -31,6 +31,7 @@
 #include <utils/FixedCapacityVector.h>
 
 #include <memory>
+#include <vector>
 
 using namespace bluevk;
 
@@ -72,6 +73,7 @@ struct VulkanSwapChain : public HwSwapChain, fvkmemory::Resource {
 
     inline void markFirstRenderPass() noexcept {
         mIsFirstRenderPass = false;
+        mRenderPassIndex = 0;
     }
 
     inline VkExtent2D getExtent() noexcept {
@@ -93,13 +95,10 @@ struct VulkanSwapChain : public HwSwapChain, fvkmemory::Resource {
         mFrameScheduled.callback = std::make_shared<FrameScheduledCallback>(std::move(callback));
     }
 
-    // Returns the framebuffer for the current swapchain image, or a null pointer if none has been
-    // set yet.
-    fvkmemory::resource_ptr<VulkanFramebuffer> getCurrentFramebuffer() const noexcept;
-
-    // Sets the framebuffer for the current swapchain image. The swapchain keeps the framebuffer
-    // until the backing images change or the swapchain is destroyed.
-    void setCurrentFramebuffer(fvkmemory::resource_ptr<VulkanFramebuffer> framebuffer) noexcept;
+    // Returns the framebuffer for the next render pass on the current swapchain image. It is null
+    // if none has been created yet; the caller then assigns one. The swapchain keeps the
+    // framebuffer until the backing images change or the swapchain is destroyed.
+    fvkmemory::resource_ptr<VulkanFramebuffer>& nextFramebuffer() noexcept;
 
 private:
     static constexpr int IMAGE_READY_SEMAPHORE_COUNT = FVK_MAX_COMMAND_BUFFERS;
@@ -127,17 +126,21 @@ private:
     utils::FixedCapacityVector<fvkmemory::resource_ptr<VulkanTexture>> mColors;
     utils::FixedCapacityVector<fvkmemory::resource_ptr<VulkanSemaphore>> mFinishedDrawing;
 
-    // One framebuffer per swapchain image, created lazily. These are owned by the swapchain rather
-    // than VulkanFboCache so that they are never evicted. A single framebuffer is reused for every
-    // render pass on its image, which is valid because those render passes are all compatible:
-    // the swapchain fixes the attachments, and swapchain render passes have no subpasses.
-    utils::FixedCapacityVector<fvkmemory::resource_ptr<VulkanFramebuffer>> mFramebuffers;
+    // The framebuffers of each swapchain image, created lazily. These are owned by the swapchain
+    // rather than VulkanFboCache so that they are never evicted. A single framebuffer is reused for
+    // every render pass on its image, which is valid because those render passes are all
+    // compatible: the swapchain fixes the attachments, and swapchain render passes have no
+    // subpasses. Where VulkanContext::isFramebufferPerRenderPassNeeded(), each of a frame's render
+    // passes has its own instead.
+    utils::FixedCapacityVector<std::vector<fvkmemory::resource_ptr<VulkanFramebuffer>>>
+            mFramebuffers;
     fvkmemory::resource_ptr<VulkanTexture> mDepth;
     VkExtent2D mExtent;
     uint32_t mLayerCount;
     uint32_t mCurrentSwapIndex;
     bool mAcquired;
     bool mIsFirstRenderPass;
+    uint32_t mRenderPassIndex = 0;
 };
 
 

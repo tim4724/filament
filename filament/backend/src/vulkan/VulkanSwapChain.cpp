@@ -265,15 +265,14 @@ std::pair<bool, bool> VulkanSwapChain::acquire() {
     return { true, swapchainRecreated };
 }
 
-fvkmemory::resource_ptr<VulkanFramebuffer> VulkanSwapChain::getCurrentFramebuffer() const noexcept {
+fvkmemory::resource_ptr<VulkanFramebuffer>& VulkanSwapChain::nextFramebuffer() noexcept {
     assert_invariant(mCurrentSwapIndex < mFramebuffers.size());
-    return mFramebuffers[mCurrentSwapIndex];
-}
-
-void VulkanSwapChain::setCurrentFramebuffer(
-        fvkmemory::resource_ptr<VulkanFramebuffer> framebuffer) noexcept {
-    assert_invariant(mCurrentSwapIndex < mFramebuffers.size());
-    mFramebuffers[mCurrentSwapIndex] = framebuffer;
+    auto& framebuffers = mFramebuffers[mCurrentSwapIndex];
+    size_t const index = mContext.isFramebufferPerRenderPassNeeded() ? mRenderPassIndex++ : 0;
+    if (index >= framebuffers.size()) {
+        framebuffers.resize(index + 1);
+    }
+    return framebuffers[index];
 }
 
 }// namespace filament::backend

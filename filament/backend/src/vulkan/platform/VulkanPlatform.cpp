@@ -1407,6 +1407,11 @@ void VulkanPlatform::queryAndSetDeviceFeatures(Platform::DriverConfig const& dri
             ? ddkMajor > 25 || (ddkMajor == 25 && ddkMinor >= 2)
             : context.getPhysicalDeviceProperties().driverVersion >= 6850647;
     context.mFenceQuerySerializationNeeded = isImgTec && !isMesaPowerVR && !locksFenceRelease;
+
+    // On the proprietary PowerVR driver, a frame whose render passes into the swapchain share one
+    // framebuffer can hang the GPU (seen on Rogue GE9215, DDK 23.2, with four Views at 1080p). It
+    // takes a render pass over the whole image and at least two more on the same framebuffer.
+    context.mFramebufferPerRenderPassNeeded = isImgTec && !isMesaPowerVR;
 }
 
 QueueAssignment VulkanPlatform::getQueueAssignment(VkPhysicalDevice physicalDevice,

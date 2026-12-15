@@ -2462,17 +2462,16 @@ void VulkanDriver::beginRenderPass(Handle<HwRenderTarget> rth, const RenderPassP
     VulkanFboCache::FboAttachments const& fboAttachments = rt->getFboAttachments();
     fvkmemory::resource_ptr<VulkanFramebuffer> vkfb;
     if (swapchain) {
-        // Swapchain framebuffers are owned by the swapchain so that they are never evicted. One is
-        // reused for every render pass on a given image since those render passes are compatible.
-        vkfb = swapchain->getCurrentFramebuffer();
-        if (!vkfb) {
+        // Swapchain framebuffers are owned by the swapchain so that they are never evicted.
+        auto& framebuffer = swapchain->nextFramebuffer();
+        if (!framebuffer) {
             // Cached framebuffers retain the render target to keep their VkImageView cache keys
             // valid. Swapchain framebuffers are uncached and cleared when attachments change, so
             // they do not need a render target reference.
-            vkfb = mFramebufferCache.createFramebuffer(fboAttachments, renderPass,
+            framebuffer = mFramebufferCache.createFramebuffer(fboAttachments, renderPass,
                     &mResourceManager, {});
-            swapchain->setCurrentFramebuffer(vkfb);
         }
+        vkfb = framebuffer;
     } else {
         vkfb = mFramebufferCache.getFramebuffer(rt, renderPass, &mResourceManager);
     }

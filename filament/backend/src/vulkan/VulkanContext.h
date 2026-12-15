@@ -318,6 +318,11 @@ public:
         return mGoogleDisplayTimingEnabled;
     }
 
+    // Whether each of a frame's render passes into the swapchain needs a framebuffer of its own.
+    inline bool isFramebufferPerRenderPassNeeded() const noexcept {
+        return mFramebufferPerRenderPassNeeded;
+    }
+
     // Whether the driver needs the queries of one fence serialized (see VulkanCmdFence).
     inline bool isFenceQuerySerializationNeeded() const noexcept {
         return mFenceQuerySerializationNeeded;
@@ -389,6 +394,7 @@ private:
 
     // A driver workaround, set in VulkanPlatform.
     bool mFenceQuerySerializationNeeded = false;
+    bool mFramebufferPerRenderPassNeeded = false;
 
     // These are options that can be enabled or disabled at an application level.
     bool mAsyncPipelineCachePrewarmingEnabled = false;
